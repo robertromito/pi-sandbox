@@ -1,21 +1,28 @@
 FROM node:24-bookworm-slim
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends bash ca-certificates curl git ripgrep sqlite3 gosu \
+  && apt-get install -y --no-install-recommends \
+     bash ca-certificates curl git ripgrep sqlite3 gosu \
   && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL https://go.dev/dl/go1.24.4.linux-amd64.tar.gz | tar -C /usr/local -xzf - \
+RUN curl -fsSL https://go.dev/dl/go1.24.4.linux-amd64.tar.gz \
+  | tar -C /usr/local -xzf - \
   && ln -sf /usr/local/go/bin/go /usr/local/bin/go
 
 RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
-ENV HOME=/home/agent
-RUN mkdir -p /home/agent/.pi/agent \
-  && chown -R node:node /home/agent
+RUN groupadd --gid 10001 pi-agent \
+  && useradd --uid 10001 --gid pi-agent \
+     --create-home --home-dir /home/pi-agent \
+     --shell /bin/bash pi-agent \
+  && mkdir -p /home/pi-agent/.pi/agent \
+  && chown -R pi-agent:pi-agent /home/pi-agent
 
+ENV HOME=/home/pi-agent
 WORKDIR /workspace
-COPY pi-sandbox-entrypoint.sh /usr/local/bin/pi-sandbox-entrypoint.sh
-RUN chmod +x /usr/local/bin/pi-sandbox-entrypoint.sh
 
-ENTRYPOINT ["/usr/local/bin/pi-sandbox-entrypoint.sh"]
+COPY pi-sandbox-entrypoint.sh /usr/local/bin/pi-sandbox-entrypoint
+RUN chmod +x /usr/local/bin/pi-sandbox-entrypoint
+
+ENTRYPOINT ["/usr/local/bin/pi-sandbox-entrypoint"]
 CMD ["pi"]

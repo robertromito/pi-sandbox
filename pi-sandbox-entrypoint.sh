@@ -4,8 +4,10 @@ set -e
 : "${HOST_UID:?Set HOST_UID}"
 : "${HOST_GID:?Set HOST_GID}"
 
-# Only adjust Pi's state directory, not the bind-mounted project.
-mkdir -p "$HOME/.pi/agent"
-chown -R "$HOST_UID:$HOST_GID" "$HOME/.pi/agent"
+groupmod --non-unique --gid "$HOST_GID" pi-agent
+usermod --non-unique --uid "$HOST_UID" pi-agent
 
-exec gosu "$HOST_UID:$HOST_GID" "$@"
+mkdir -p "$HOME/.pi/agent"
+chown -R pi-agent:pi-agent "$HOME"
+
+exec gosu pi-agent "$@"
